@@ -648,8 +648,8 @@ func main() {
 
 ### Patterns Used in main.go
 
-| Code                               | Pattern               | Concept               |
-| ---------------------------------- | --------------------- | --------------------- |
+| Code                                 | Pattern               | Concept               |
+| ------------------------------------ | --------------------- | --------------------- |
 | `Spells: []Ability{...}`           | Slice of interface    | Polymorphism          |
 | `BuffedFighter{Wrapped: warrior}`  | Interface wrapping    | Decorator pattern     |
 | `[]Fighter{goblin1, goblin2, ...}` | Mixed types in slice  | Interface slice       |
@@ -662,7 +662,7 @@ func main() {
 
 | Challenge                               | What You'll Practice             |
 | --------------------------------------- | -------------------------------- |
-| Add a Paladin — heals self each turn    | New Fighter implementation       |
+| Add a Paladin — heals self each turn   | New Fighter implementation       |
 | Add a DragonBoss enemy with phases      | Complex interface implementation |
 | Add a Poison DoT ability                | New Ability implementation       |
 | Add a FileLogger that writes to disk    | Swapping Logger implementations  |

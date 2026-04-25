@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Go Interfaces — RPG Project</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Share+Tech+Mono&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap');
+
+:root {
+  --bg: #0a0608;
+  --surface: #110d10;
+  --card: #160f15;
+  --border: #2a1f28;
+  --border-bright: #4a3348;
+  --gold: #c9a84c;
+  --gold-dim: #7a622c;
+  --fire: #e8622a;
+  --ice: #4ab8e8;
+  --poison: #6abf4b;
+  --arcane: #b44be8;
+  --text: #e8ddd5;
+  --muted: #8a7a82;
+  --dim: #4a3a44;
+  --code-bg: #07050a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Crimson Pro', serif;
+  font-size: 17px;
+  line-height: 1.65;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(201,168,76,0.04) 0%, transparent 60%),
+    repeating-linear-gradient(0deg, transparent, transparent 60px, rgba(42,31,40,0.3) 60px, rgba(42,31,40,0.3) 61px),
+    repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(42,31,40,0.15) 60px, rgba(42,31,40,0.15) 61px);
+}
+
+/* ─── HERO ─── */
+.hero {
+  text-align: center;
+  padding: 64px 24px 48px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '⚔';
+  position: absolute;
+  font-size: 320px;
+  opacity: 0.025;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.rune-line {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 6px;
+  color: var(--gold-dim);
+  margin-bottom: 20px;
+  text-transform: uppercase;
+}
+.hero h1 {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(36px, 7vw, 72px);
+  font-weight: 900;
+  color: var(--gold);
+  text-shadow: 0 0 60px rgba(201,168,76,0.4), 0 2px 4px #000;
+  letter-spacing: 4px;
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.hero-sub {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  color: var(--muted);
+  letter-spacing: 2px;
+}
+.hero-badges {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+.badge {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  padding: 5px 12px;
+  border-radius: 2px;
+  border: 1px solid;
+  letter-spacing: 1px;
+}
+.badge.fire  { color: var(--fire);   border-color: rgba(232,98,42,0.4);  background: rgba(232,98,42,0.08); }
+.badge.ice   { color: var(--ice);    border-color: rgba(74,184,232,0.4); background: rgba(74,184,232,0.08); }
+.badge.arcane{ color: var(--arcane); border-color: rgba(180,75,232,0.4); background: rgba(180,75,232,0.08); }
+.badge.poison{ color: var(--poison); border-color: rgba(106,191,75,0.4); background: rgba(106,191,75,0.08); }
+
+/* ─── NAV ─── */
+.nav {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.nav::-webkit-scrollbar { height: 3px; background: var(--bg); }
+.nav::-webkit-scrollbar-thumb { background: var(--gold-dim); }
+.nav-btn {
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 14px 18px;
+  background: transparent;
+  color: var(--dim);
+  border: none;
+  border-right: 1px solid var(--border);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+  position: relative;
+}
+.nav-btn::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.nav-btn:hover { color: var(--text); }
+.nav-btn.active { color: var(--gold); }
+.nav-btn.active::after { transform: scaleX(1); }
+
+/* ─── LAYOUT ─── */
+.container {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 48px 24px 100px;
+}
+.section { display: none; }
+.section.active { display: block; }
+
+/* ─── SCROLL CHAPTER MARKER ─── */
+.chapter {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.chapter-num {
+  font-family: 'Cinzel', serif;
+  font-size: 48px;
+  font-weight: 900;
+  color: var(--border-bright);
+  line-height: 1;
+  flex-shrink: 0;
+}
+.chapter-info {}
+.chapter-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--gold-dim);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.chapter-title {
+  font-family: 'Cinzel', serif;
+  font-size: 22px;
+  color: var(--gold);
+}
+
+/* ─── SCROLL (CARD) ─── */
+.scroll {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 28px 32px;
+  margin-bottom: 24px;
+  position: relative;
+}
+.scroll::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+}
+.scroll-title {
+  font-family: 'Cinzel', serif;
+  font-size: 16px;
+  color: var(--gold);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.scroll-title .icon { font-size: 20px; }
+.scroll p { color: #b0a0a8; margin-bottom: 14px; }
+.scroll p:last-child { margin-bottom: 0; }
+
+/* accent scrolls */
+.scroll.fire  { border-color: rgba(232,98,42,0.3); }
+.scroll.fire::before  { background: linear-gradient(90deg, transparent, var(--fire), transparent); }
+.scroll.ice   { border-color: rgba(74,184,232,0.3); }
+.scroll.ice::before   { background: linear-gradient(90deg, transparent, var(--ice), transparent); }
+.scroll.arcane{ border-color: rgba(180,75,232,0.3); }
+.scroll.arcane::before{ background: linear-gradient(90deg, transparent, var(--arcane), transparent); }
+.scroll.poison{ border-color: rgba(106,191,75,0.3); }
+.scroll.poison::before{ background: linear-gradient(90deg, transparent, var(--poison), transparent); }
+
+/* ─── CODE ─── */
+.codex {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 16px 0;
+}
+.codex-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 16px;
+  background: #0e0a12;
+  border-bottom: 1px solid var(--border);
+}
+.codex-file {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--gold-dim);
+}
+.copy-btn {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.2s;
+}
+.copy-btn:hover { color: var(--gold); border-color: var(--gold-dim); }
+pre {
+  padding: 20px 20px;
+  overflow-x: auto;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+/* syntax */
+.kw  { color: #e8622a; }
+.tp  { color: #4ab8e8; }
+.fn  { color: #c9a84c; }
+.st  { color: #9bd4a0; }
+.cm  { color: #4a3a54; font-style: italic; }
+.ifc { color: #b44be8; }
+.num { color: #e8a84c; }
+.op  { color: #8a7a82; }
+
+/* ─── LORE BOX (analogy) ─── */
+.lore {
+  background: rgba(201,168,76,0.05);
+  border-left: 3px solid var(--gold-dim);
+  padding: 14px 18px;
+  margin: 16px 0;
+  font-style: italic;
+  color: #a09080;
+  font-size: 15px;
+}
+.lore strong { color: var(--gold); font-style: normal; }
+
+/* ─── INSIGHT ─── */
+.insight {
+  background: rgba(106,191,75,0.06);
+  border: 1px solid rgba(106,191,75,0.2);
+  border-radius: 3px;
+  padding: 14px 18px;
+  margin: 14px 0;
+  font-size: 15px;
+  color: #a8d4a0;
+  display: flex;
+  gap: 10px;
+}
+.insight-icon { flex-shrink: 0; }
+
+/* ─── WARNING ─── */
+.warning {
+  background: rgba(232,98,42,0.06);
+  border: 1px solid rgba(232,98,42,0.25);
+  border-radius: 3px;
+  padding: 14px 18px;
+  margin: 14px 0;
+  font-size: 15px;
+  color: #e8b0a0;
+}
+.warning strong { color: var(--fire); }
+
+/* ─── DIVIDER ─── */
+.rune-divider {
+  text-align: center;
+  color: var(--border-bright);
+  font-size: 12px;
+  letter-spacing: 8px;
+  margin: 32px 0;
+  font-family: 'Share Tech Mono', monospace;
+}
+
+/* ─── STRUCT MAP ─── */
+.struct-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.struct-card {
+  background: #0e0a12;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 16px;
+}
+.struct-card-name {
+  font-family: 'Cinzel', serif;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.struct-card-name.warrior { color: var(--fire); }
+.struct-card-name.mage    { color: var(--arcane); }
+.struct-card-name.rogue   { color: var(--poison); }
+.struct-card-name.enemy   { color: #e84b4b; }
+.struct-field {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 2;
+}
+.struct-field span { color: var(--ice); }
+
+/* ─── TABLE ─── */
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 16px 0; }
+th {
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 10px 14px;
+  background: #0e0a12;
+  color: var(--gold-dim);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+td { padding: 10px 14px; border-bottom: 1px solid rgba(42,31,40,0.6); color: #b0a0a8; }
+td:first-child { color: var(--text); font-family: 'Share Tech Mono', monospace; font-size: 13px; }
+tr:hover td { background: rgba(201,168,76,0.03); }
+
+/* progress bar top */
+.progress-bar {
+  position: fixed;
+  top: 0; left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+  z-index: 999;
+  transition: width 0.3s;
+}
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar" style="width:0%"></div>
+
+<div class="hero">
+  <div class="rune-line">// Go Interfaces · Advanced Project</div>
+  <h1>REALM OF<br>INTERFACES</h1>
+  <div class="hero-sub">Build an RPG battle engine using Go's most powerful patterns</div>
+  <div class="hero-badges">
+    <span class="badge fire">Interface Composition</span>
+    <span class="badge arcane">Empty Interface & Type Switch</span>
+    <span class="badge poison">Mock Testing</span>
+    <span class="badge ice">Polymorphism</span>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="show('overview',this)">I. Overview</button>
+  <button class="nav-btn" onclick="show('interfaces',this)">II. The Interfaces</button>
+  <button class="nav-btn" onclick="show('characters',this)">III. Characters</button>
+  <button class="nav-btn" onclick="show('weapons',this)">IV. Weapons & Abilities</button>
+  <button class="nav-btn" onclick="show('battle',this)">V. Battle Engine</button>
+  <button class="nav-btn" onclick="show('advanced',this)">VI. Advanced Patterns</button>
+  <button class="nav-btn" onclick="show('testing',this)">VII. Mock Testing</button>
+  <button class="nav-btn" onclick="show('final',this)">VIII. Full main.go</button>
+</div>
+
+<div class="container">
+
+<!-- ═══ I. OVERVIEW ═══ -->
+<div class="section active" id="overview">
+  <div class="chapter">
+    <div class="chapter-num">I</div>
+    <div class="chapter-info">
+      <div class="chapter-label">Chapter One</div>
+      <div class="chapter-title">The Architecture</div>
+    </div>
+  </div>
+
+  <div class="scroll">
+    <div class="scroll-title"><span class="icon">🗺</span> What You're Building</div>
+    <p>A turn-based RPG battle engine. Heroes fight enemies. Each character type has unique stats and abilities. Weapons have special effects. The battle engine doesn't care <em>who</em> is fighting — it just calls the interface methods.</p>
+    <p>This is polymorphism in its purest form.</p>
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">project structure</span></div>
+    <pre>rpg/
+├── main.go            <span class="cm">← wire everything together</span>
+├── fighter.go         <span class="cm">← Fighter interface (composed)</span>
+├── ability.go         <span class="cm">← Ability interface</span>
+├── weapon.go          <span class="cm">← Weapon interface</span>
+├── warrior.go         <span class="cm">← implements Fighter</span>
+├── mage.go            <span class="cm">← implements Fighter</span>
+├── rogue.go           <span class="cm">← implements Fighter</span>
+├── goblin.go          <span class="cm">← implements Fighter (enemy)</span>
+├── battle.go          <span class="cm">← battle engine (uses Fighter)</span>
+├── logger.go          <span class="cm">← Logger interface for testing</span>
+└── battle_test.go     <span class="cm">← mock Logger, mock Fighter</span></pre>
+  </div>
+
+  <div class="struct-grid">
+    <div class="struct-card">
+      <div class="struct-card-name warrior">Warrior</div>
+      <div class="struct-field">Name   <span>string</span><br>HP     <span>int</span><br>Armor  <span>int</span><br>Weapon <span>Weapon</span></div>
+    </div>
+    <div class="struct-card">
+      <div class="struct-card-name mage">Mage</div>
+      <div class="struct-field">Name    <span>string</span><br>HP      <span>int</span><br>Mana    <span>int</span><br>Spells  <span>[]Ability</span></div>
+    </div>
+    <div class="struct-card">
+      <div class="struct-card-name rogue">Rogue</div>
+      <div class="struct-field">Name     <span>string</span><br>HP       <span>int</span><br>Stealth  <span>bool</span><br>Weapon   <span>Weapon</span></div>
+    </div>
+    <div class="struct-card">
+      <div class="struct-card-name enemy">Goblin</div>
+      <div class="struct-field">Name  <span>string</span><br>HP    <span>int</span><br>Rage  <span>int</span></div>
+    </div>
+  </div>
+
+  <div class="scroll">
+    <div class="scroll-title">🎯 What You'll Practice</div>
+    <table>
+      <tr><th>Pattern</th><th>Where</th><th>Why It Matters</th></tr>
+      <tr><td>Interface composition</td><td>fighter.go</td><td>Build big contracts from small ones</td></tr>
+      <tr><td>Polymorphism</td><td>battle.go</td><td>One engine, all character types</td></tr>
+      <tr><td>Type switch</td><td>battle.go</td><td>Handle special cases per type</td></tr>
+      <tr><td>Empty interface (any)</td><td>logger.go</td><td>Accept truly anything</td></tr>
+      <tr><td>Mock interfaces</td><td>battle_test.go</td><td>Test without real dependencies</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ II. INTERFACES ═══ -->
+<div class="section" id="interfaces">
+  <div class="chapter">
+    <div class="chapter-num">II</div>
+    <div class="chapter-info">
+      <div class="chapter-label">Chapter Two</div>
+      <div class="chapter-title">The Contracts</div>
+    </div>
+  </div>
+
+  <div class="scroll arcane">
+    <div class="scroll-title"><span class="icon">📜</span> Interface Composition — The Key Pattern</div>
+    <p>Instead of one giant interface, we define small focused interfaces and <strong>compose</strong> them into larger ones. This is the Go way.</p>
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">fighter.go</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+    <pre><span class="kw">package</span> main
+
+<span class="cm">// ── Small, focused interfaces ──────────────────────────</span>
+
+<span class="cm">// Attacker can deal damage</span>
+<span class="kw">type</span> <span class="ifc">Attacker</span> <span class="kw">interface</span> {
+    <span class="fn">Attack</span>() <span class="tp">int</span>      <span class="cm">// returns damage dealt</span>
+    <span class="fn">AttackName</span>() <span class="tp">string</span>
+}
+
+<span class="cm">// Defender can take and block damage</span>
+<span class="kw">type</span> <span class="ifc">Defender</span> <span class="kw">interface</span> {
+    <span class="fn">TakeDamage</span>(amount <span class="tp">int</span>)
+    <span class="fn">IsAlive</span>() <span class="tp">bool</span>
+}
+
+<span class="cm">// Identifier has a name and shows its status</span>
+<span class="kw">type</span> <span class="ifc">Identifier</span> <span class="kw">interface</span> {
+    <span class="fn">GetName</span>() <span class="tp">string</span>
+    <span class="fn">Status</span>() <span class="tp">string</span>
+}
+
+<span class="cm">// ── Fighter COMPOSES all three ─────────────────────────</span>
+<span class="cm">// Any type that satisfies Attacker + Defender + Identifier</span>
+<span class="cm">// automatically satisfies Fighter too.</span>
+<span class="kw">type</span> <span class="ifc">Fighter</span> <span class="kw">interface</span> {
+    <span class="ifc">Attacker</span>
+    <span class="ifc">Defender</span>
+    <span class="ifc">Identifier</span>
+}</pre>
+  </div>
+
+  <div class="insight">
+    <span class="insight-icon">💡</span>
+    <div>Now battle.go only needs to import <code>Fighter</code>. But other functions can accept just <code>Attacker</code> or just <code>Defender</code> if they only need part of the contract. Smaller interfaces = more reusable code.</div>
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">ability.go</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+    <pre><span class="kw">package</span> main
+
+<span class="cm">// Ability is a special attack or spell</span>
+<span class="kw">type</span> <span class="ifc">Ability</span> <span class="kw">interface</span> {
+    <span class="fn">Name</span>() <span class="tp">string</span>
+    <span class="fn">Execute</span>(target <span class="ifc">Defender</span>) <span class="tp">string</span>  <span class="cm">// returns flavor text</span>
+    <span class="fn">Cost</span>() <span class="tp">int</span>                          <span class="cm">// mana/stamina cost</span>
+}
+
+<span class="cm">// Weapon interface</span>
+<span class="kw">type</span> <span class="ifc">Weapon</span> <span class="kw">interface</span> {
+    <span class="fn">WeaponName</span>() <span class="tp">string</span>
+    <span class="fn">Damage</span>() <span class="tp">int</span>
+    <span class="fn">Special</span>() <span class="tp">string</span>  <span class="cm">// describes special effect</span>
+}</pre>
+  </div>
+
+  <div class="lore">
+    <strong>Notice:</strong> <code>Execute</code> accepts a <code>Defender</code> — not a concrete type. The ability doesn't care if the target is a Warrior, Goblin, or anything else. As long as it can <code>TakeDamage</code> and has <code>IsAlive</code>, it works.
+  </div>
+</div>
+
+<!-- ═══ III. CHARACTERS ═══ -->
+<div class="section" id="characters">
+  <div class="chapter">
+    <div class="chapter-num">III</div>
+    <div class="chapter-info">
+      <div class="chapter-label">Chapter Three</div>
+      <div class="chapter-title">The Combatants</div>
+    </div>
+  </div>
+
+  <div class="scroll fire">
+    <div class="scroll-title"><span class="icon">🗡</span> Warrior</div>
+    <p>Heavy hitter. High armor. Bonus damage when health is low — rage mechanic.</p>
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">warrior.go</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+    <pre><span class="kw">package</span> main
+
+<span class="kw">import</span> <span class="st">"fmt"</span>
+
+<span class="kw">type</span> <span class="tp">Warrior</span> <span class="kw">struct</span> {
+    Name   <span class="tp">string</span>
+    HP     <span class="tp">int</span>
+    MaxHP  <span class="tp">int</span>
+    Armor  <span class="tp">int</span>
+    Weapon <span class="ifc">Weapon</span>  <span class="cm">← stores a Weapon interface!</span>
+}
+
+<span class="kw">func</span> (w *<span class="tp">Warrior</span>) <span class="fn">Attack</span>() <span class="tp">int</span> {
+    base := w.Weapon.<span class="fn">Damage</span>()
+    <span class="cm">// Rage: +50% damage when below 30% HP</span>
+    <span class="kw">if</span> w.HP < w.MaxHP/<span class="num">3</span> {
+        base = base * <span class="num">3</span> / <span class="num">2</span>
+    }
+    <span class="kw">return</span> base
+}
+
+<span class="kw">func</span> (w *<span class="tp">Warrior</span>) <span class="fn">AttackName</span>() <span class="tp">string</span> {
+    <span class="kw">return</span> fmt.<span class="fn">Sprintf</span>(<span class="st">"%s Strike"</span>, w.Weapon.<span class="fn">WeaponName</span>())
+}
+
+<span class="kw">func</span> (w *<span class="tp">Warrior</span>) <span class="fn">TakeDamage</span>(amount <span class="tp">int</span>) {
+    <span class="cm">// Armor absorbs some damage</span>
+    reduced := amount - w.Armor
+    <span class="kw">if</span> reduced < <span class="num">1</span> { reduced = <span class="num">1</span> } <span class="cm">// always take at least 1</span>
+    w.HP -= reduced
+    <span class="kw">if</span> w.HP < <span class="num">0</span> { w.HP = <span class="num">0</span> }
+}
+
+<span class="kw">func</span> (w *<span class="tp">Warrior</span>) <span class="fn">IsAlive</span>() <span class="tp">bool</span>  { <span class="kw">return</span> w.HP > <span class="num">0</span> }
+<span class="kw">func</span> (w *<span class="tp">Warrior</span>) <span class="fn">GetName</span>() <span class="tp">string</span> { <span class="kw">return</span> w.Name }
+
+<span class="kw">func</span> (w *<span class="tp">Warrior</span>) <span class="fn">Status</span>() <span class="tp">string</span> {
+    rage := <span class="st">""</span>
+    <span class="kw">if</span> w.HP < w.MaxHP/<span class="num">3</span> { rage = <span class="st">" [ENRAGED🔥]"</span> }
+    <span class="kw">return</span> fmt.<span class="fn">Sprintf</span>(<span class="st">"%s | HP: %d/%d | Armor: %d%s"</span>,
+        w.Name, w.HP, w.MaxHP, w.Armor, rage)
+}</pre>
+  </div>
+
+  <div class="scroll arcane">
+    <div class="scroll-title"><span class="icon">✨</span> Mage</div>
+    <p>Low HP, high burst damage. Uses Ability interface — spells are interchangeable.</p>
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">mage.go</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+    <pre><span class="kw">package</span> main
+
+<span class="kw">import</span> <span class="st">"fmt"</span>
+
+<span class="kw">type</span> <span class="tp">Mage</span> <span class="kw">struct</span> {
+    Name   <span class="tp">string</span>
+    HP     <span class="tp">int</span>
+    MaxHP  <span class="tp">int</span>
+    Mana   <span class="tp">int</span>
+    Spells []<span class="ifc">Ability</span>  <span class="cm">← slice of interfaces!</span>
+}
+
+<span class="kw">func</span> (m *<span class="tp">Mage</span>) <span class="fn">Attack</span>() <span class="tp">int</span> {
+    <span class="cm">// Try to cast the first affordable spell</span>
+    <span class="kw">for</span> _, spell := <span class="kw">range</span> m.Spells {
+        <span class="kw">if</span> m.Mana >= spell.<span class="fn">Cost</span>() {
+            m.Mana -= spell.<span class="fn">Cost</span>()
+            <span class="cm">// we'll return damage, Execute handles effects</span>
+            <span class="kw">return</span> spell.<span class="fn">Cost</span>() * <span class="num">4</span> <span class="cm">// damage scales with cost</span>
+        }
+    }
+    <span class="kw">return</span> <span class="num">3</span> <span class="cm">// melee fallback — pathetic</span>
+}
+
+<span class="kw">func</span> (m *<span class="tp">Mage</span>) <span class="fn">AttackName</span>() <span class="tp">string</span> {
+    <span class="kw">for</span> _, spell := <span class="kw">range</span> m.Spells {
+        <span class="kw">if</span> m.Mana >= spell.<span class="fn">Cost</span>() {
+            <span class="kw">return</span> spell.<span class="fn">Name</span>()
+        }
+    }
+    <span class="kw">return</span> <span class="st">"Weak Slap"</span>
+}
+
+<span class="kw">func</span> (m *<span class="tp">Mage</span>) <span class="fn">TakeDamage</span>(amount <span class="tp">int</span>) {
+    m.HP -= amount
+    <span class="kw">if</span> m.HP < <span class="num">0</span> { m.HP = <span class="num">0</span> }
+}
+
+<span class="kw">func</span> (m *<span class="tp">Mage</span>) <span class="fn">IsAlive</span>() <span class="tp">bool</span>  { <span class="kw">return</span> m.HP > <span class="num">0</span> }
+<span class="kw">func</span> (m *<span class="tp">Mage</span>) <span class="fn">GetName</span>() <span class="tp">string</span> { <span class="kw">return</span> m.Name }
+<span class="kw">func</span> (m *<span class="tp">Mage</span>) <span class="fn">Status</span>() <span class="tp">string</span> {
+    <span class="kw">return</span> fmt.<span class="fn">Sprintf</span>(<span class="st">"%s | HP: %d/%d | Mana: %d"</span>,
+        m.Name, m.HP, m.MaxHP, m.Mana)
+}</pre>
+  </div>
+
+  <div class="scroll poison">
+    <div class="scroll-title"><span class="icon">🗡</span> Goblin (Enemy)</div>
+    <p>Same Fighter interface — the battle engine treats it identically to heroes.</p>
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">goblin.go</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+    <pre><span class="kw">package</span> main
+
+<span class="kw">import</span> <span class="st">"fmt"</span>
+
+<span class="kw">type</span> <span class="tp">Goblin</span> <span class="kw">struct</span> {
+    Name <span class="tp">string</span>
+    HP   <span class="tp">int</span>
+    Rage <span class="tp">int</span>  <span class="cm">// increases each turn</span>
+}
+
+<span class="kw">func</span> (g *<span class="tp">Goblin</span>) <span class="fn">Attack</span>() <span class="tp">int</span> {
+    g.Rage++
+    <span class="kw">return</span> <span class="num">8</span> + g.Rage  <span class="cm">// gets stronger each turn</span>
+}
+<span class="kw">func</span> (g *<span class="tp">Goblin</span>) <span class="fn">AttackName</span>() <span class="tp">string</span>   { <span class="kw">return</span> <span class="st">"Frenzied Claw"</span> }
+<span class="kw">func</span> (g *<span class="tp">Goblin</span>) <span class="fn">TakeDamage</span>(n <span class="tp">int</span>)     { g.HP -= n; <span class="kw">if</span> g.HP < <span class="num">0</span> { g.HP = <span class="num">0</span> } }
+<span class="kw">func</span> (g *<span class="tp">Goblin</span>) <span class="fn">IsAlive</span>() <span class="tp">bool</span>         { <span class="kw">return</span> g.HP > <span class="num">0</span> }
+<span class="kw">func</span> (g *<span class="tp">Goblin</span>) <span class="fn">GetName</span>() <span class="tp">string</span>       { <span class="kw">return</span> g.Name }
+<span class="kw">func</span> (g *<span class="tp">Goblin</span>) <span class="fn">Status</span>() <span class="tp">string</span> {
+    <span class="kw">return</span> fmt.<span class="fn">Sprintf</span>(<span class="st">"%s | HP: %d | Rage: %d"</span>, g.Name, g.HP, g.Rage)
+}</pre>
+  </div>
+</div>
+
+<!-- ═══ IV. WEAPONS ═══ -->
+<div class="section" id="weapons">
+  <div class="chapter">
+    <div class="chapter-num">IV</div>
+    <div class="chapter-info">
+      <div class="chapter-label">Chapter Four</div>
+      <div class="chapter-title">Weapons & Abilities</div>
+    </div>
+  </div>
+
+  <div class="lore">
+    <strong>The beauty here:</strong> Warrior.Weapon is typed as <code>Weapon</code> (the interface). You can hot-swap a sword for an axe for a flail and the Warrior code never changes. That's the Dependency Inversion principle — naturally.
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">weapons.go</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+    <pre><span class="kw">package</span> main
+
+<span class="cm">// ── Greatsword ────────────────────────────────────────</span>
+<span class="kw">type</span> <span class="tp">Greatsword</span> <span class="kw">struct</span>{ Enchanted <span class="tp">bool</span> }
+
+<span class="kw">func</span> (gs <span class="tp">Greatsword</span>) <span class="fn">WeaponName</span>() <span class="tp">string</span> {
+    <span class="kw">if</span> gs.Enchanted { <span class="kw">return</span> <span class="st">"Enchanted Greatsword"</span> }
+    <span class="kw">return</span> <span class="st">"Greatsword"</span>
+}
+<span class="kw">func</span> (gs <span class="tp">Greatsword</span>) <span class="fn">Damage</span>() <span class="tp">int</span> {
+    <span class="kw">if</span> gs.Enchanted { <span class="kw">return</span> <span class="num">22</span> }
+    <span class="kw">return</span> <span class="num">15</span>
+}
+<span class="kw">func</span> (gs <span class="tp">Greatsword</span>) <span class="fn">Special</span>() <span class="tp">string</span> { <span class="kw">return</span> <span class="st">"Cleave"</span> }
+
+<span class="cm">// ── Dagger ────────────────────────────────────────────</span>
+<span class="kw">type</span> <span class="tp">Dagger</span> <span class="kw">struct</span>{ Poisoned <span class="tp">bool</span> }
+
+<span class="kw">func</span> (d <span class="tp">Dagger</span>) <span class="fn">WeaponName</span>() <span class="tp">string</span> {
+    <span class="kw">if</span> d.Poisoned { <span class="kw">return</span> <span class="st">"Poisoned Dagger"</span> }
+    <span class="kw">return</span> <span class="st">"Dagger"</span>
+}
+<span class="kw">func</span> (d <span class="tp">Dagger</span>) <span class="fn">Damage</span>() <span class="tp">int</span>   { <span class="kw">return</span> <span class="num">9</span> }
+<span class="kw">func</span> (d <span class="tp">Dagger</span>) <span class="fn">Special</span>() <span class="tp">string</span> {
+    <span class="kw">if</span> d.Poisoned { <span class="kw">return</span> <span class="st">"Poison (3 dmg/turn)"</span> }
+    <span class="kw">return</span> <span class="st">"Quick Strike"</span>
+}
+
+<span class="cm">// ── Spells (implement Ability) ────────────────────────</span>
+<span class="kw">type</span> <span class="tp">Fireball</span> <span class="kw">struct</span>{}
+
+<span class="kw">func</span> (f <span class="tp">Fireball</span>) <span class="fn">Name</span>() <span class="tp">string</span> { <span class="kw">return</span> <span class="st">"Fireball 🔥"</span> }
+<span class="kw">func</span> (f <span class="tp">Fireball</span>) <span class="fn">Cost</span>() <span class="tp">int</span>   { <span class="kw">return</span> <span class="num">20</span> }
+<span class="kw">func</span> (f <span class="tp">Fireball</span>) <span class="fn">Execute</span>(target <span class="ifc">Defender</span>) <span class="tp">string</span> {
+    dmg := <span class="num">35</span>
+    target.<span class="fn">TakeDamage</span>(dmg)
+    <span class="kw">return</span> <span class="st">"A blazing orb engulfs the target!"</span>
+}
+
+<span class="kw">type</span> <span class="tp">IceSpike</span> <span class="kw">struct</span>{}
+
+<span class="kw">func</span> (i <span class="tp">IceSpike</span>) <span class="fn">Name</span>() <span class="tp">string</span> { <span class="kw">return</span> <span class="st">"Ice Spike ❄"</span> }
+<span class="kw">func</span> (i <span class="tp">IceSpike</span>) <span class="fn">Cost</span>() <span class="tp">int</span>   { <span class="kw">return</span> <span class="num">10</span> }
+<span class="kw">func</span> (i <span class="tp">IceSpike</span>) <span class="fn">Execute</span>(target <span class="ifc">Defender</span>) <span class="tp">string</span> {
+    target.<span class="fn">TakeDamage</span>(<span class="num">18</span>)
+    <span class="kw">return</span> <span class="st">"Shards of ice pierce the enemy!"</span>
+}</pre>
+  </div>
+
+  <div class="insight">
+    <span class="insight-icon">🎯</span>
+    <div>Adding a new spell? Just create a struct and implement <code>Name()</code>, <code>Cost()</code>, <code>Execute()</code>. Zero changes to existing code. This is the <strong>Open/Closed Principle</strong> — open for extension, closed for modification.</div>
+  </div>
+</div>
+
+<!-- ═══ V. BATTLE ═══ -->
+<div class="section" id="battle">
+  <div class="chapter">
+    <div class="chapter-num">V</div>
+    <div class="chapter-info">
+      <div class="chapter-label">Chapter Five</div>
+      <div class="chapter-title">The Battle Engine</div>
+    </div>
+  </div>
+
+  <div class="scroll fire">
+    <div class="scroll-title"><span class="icon">⚔</span> Type Switch — Special Behavior Per Type</div>
+    <p>The battle engine mostly treats everyone as a Fighter. But sometimes it needs to do something special based on the real type. That's what <strong>type switches</strong> are for.</p>
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">battle.go</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+    <pre><span class="kw">package</span> main
+
+<span class="kw">import</span> (
+    <span class="st">"fmt"</span>
+    <span class="st">"math/rand"</span>
+)
+
+<span class="cm">// Logger interface — we'll mock this in tests</span>
+<span class="kw">type</span> <span class="ifc">Logger</span> <span class="kw">interface</span> {
+    <span class="fn">Log</span>(msg <span class="tp">string</span>)
+    <span class="fn">LogEvent</span>(event <span class="tp">string</span>, data <span class="tp">any</span>)  <span class="cm">// 'any' = empty interface!</span>
+}
+
+<span class="kw">type</span> <span class="tp">BattleEngine</span> <span class="kw">struct</span> {
+    Logger <span class="ifc">Logger</span>  <span class="cm">← injected dependency</span>
+}
+
+<span class="cm">// Fight runs a full battle between two fighters</span>
+<span class="kw">func</span> (b *<span class="tp">BattleEngine</span>) <span class="fn">Fight</span>(hero, enemy <span class="ifc">Fighter</span>) <span class="ifc">Fighter</span> {
+    b.Logger.<span class="fn">Log</span>(fmt.<span class="fn">Sprintf</span>(<span class="st">"⚔  %s vs %s"</span>, hero.<span class="fn">GetName</span>(), enemy.<span class="fn">GetName</span>()))
+
+    turn := <span class="num">0</span>
+    <span class="kw">for</span> hero.<span class="fn">IsAlive</span>() && enemy.<span class="fn">IsAlive</span>() {
+        turn++
+        b.Logger.<span class="fn">Log</span>(fmt.<span class="fn">Sprintf</span>(<span class="st">"\n— Turn %d —"</span>, turn))
+
+        <span class="cm">// Hero attacks</span>
+        dmg := hero.<span class="fn">Attack</span>()
+        b.<span class="fn">applySpecials</span>(hero, enemy)  <span class="cm">// type switch happens here</span>
+        enemy.<span class="fn">TakeDamage</span>(dmg)
+        b.Logger.<span class="fn">Log</span>(fmt.<span class="fn">Sprintf</span>(<span class="st">"%s uses %s → %d dmg"</span>,
+            hero.<span class="fn">GetName</span>(), hero.<span class="fn">AttackName</span>(), dmg))
+
+        <span class="kw">if</span> !enemy.<span class="fn">IsAlive</span>() { <span class="kw">break</span> }
+
+        <span class="cm">// Enemy attacks</span>
+        dmg = enemy.<span class="fn">Attack</span>()
+        hero.<span class="fn">TakeDamage</span>(dmg)
+        b.Logger.<span class="fn">Log</span>(fmt.<span class="fn">Sprintf</span>(<span class="st">"%s uses %s → %d dmg"</span>,
+            enemy.<span class="fn">GetName</span>(), enemy.<span class="fn">AttackName</span>(), dmg))
+
+        b.Logger.<span class="fn">Log</span>(hero.<span class="fn">Status</span>())
+        b.Logger.<span class="fn">Log</span>(enemy.<span class="fn">Status</span>())
+    }
+
+    <span class="kw">if</span> hero.<span class="fn">IsAlive</span>() {
+        b.Logger.<span class="fn">Log</span>(<span class="st">"🏆 Hero wins!"</span>)
+        <span class="kw">return</span> hero
+    }
+    b.Logger.<span class="fn">Log</span>(<span class="st">"💀 Enemy wins!"</span>)
+    <span class="kw">return</span> enemy
+}
+
+<span class="cm">// applySpecials — type switch for per-type behavior</span>
+<span class="kw">func</span> (b *<span class="tp">BattleEngine</span>) <span class="fn">applySpecials</span>(attacker <span class="ifc">Fighter</span>, target <span class="ifc">Fighter</span>) {
+    <span class="kw">switch</span> v := attacker.(<span class="kw">type</span>) {
+
+    <span class="kw">case</span> *<span class="tp">Mage</span>:
+        <span class="cm">// Mages cast spells via the Ability interface</span>
+        <span class="kw">for</span> _, spell := <span class="kw">range</span> v.Spells {
+            <span class="kw">if</span> v.Mana >= spell.<span class="fn">Cost</span>() {
+                msg := spell.<span class="fn">Execute</span>(target)
+                b.Logger.<span class="fn">Log</span>(<span class="st">"  ✨ "</span> + msg)
+                <span class="kw">break</span>
+            }
+        }
+
+    <span class="kw">case</span> *<span class="tp">Rogue</span>:
+        <span class="cm">// Rogues get a crit chance from stealth</span>
+        <span class="kw">if</span> v.Stealth && rand.<span class="fn">Intn</span>(<span class="num">3</span>) == <span class="num">0</span> {
+            bonus := <span class="num">15</span>
+            target.<span class="fn">TakeDamage</span>(bonus)
+            v.Stealth = <span class="kw">false</span>
+            b.Logger.<span class="fn">Log</span>(<span class="st">"  🗡 Backstab! Extra 15 damage!"</span>)
+        }
+
+    <span class="kw">case</span> *<span class="tp">Warrior</span>:
+        <span class="cm">// Warriors occasionally cleave — also hits enemy armor</span>
+        <span class="kw">if</span> rand.<span class="fn">Intn</span>(<span class="num">4</span>) == <span class="num">0</span> {
+            b.Logger.<span class="fn">Log</span>(<span class="st">"  🔥 Cleave! Armor shattered!"</span>)
+        }
+
+    <span class="kw">default</span>:
+        <span class="cm">// Unknown type — no special behavior</span>
+    }
+}
+
+<span class="cm">// Tournament — fights a hero against many enemies</span>
+<span class="cm">// Uses a slice of Fighters — pure polymorphism</span>
+<span class="kw">func</span> (b *<span class="tp">BattleEngine</span>) <span class="fn">Tournament</span>(hero <span class="ifc">Fighter</span>, enemies []<span class="ifc">Fighter</span>) {
+    <span class="kw">for</span> _, enemy := <span class="kw">range</span> enemies {
+        <span class="kw">if</span> !hero.<span class="fn">IsAlive</span>() { <span class="kw">break</span> }
+        b.<span class="fn">Fight</span>(hero, enemy)
+    }
+}</pre>
+  </div>
+
+  <div class="insight">
+    <span class="insight-icon">💡</span>
+    <div><strong>Key insight:</strong> <code>Fight</code> uses only the <code>Fighter</code> interface. <code>applySpecials</code> uses a type switch when it needs type-specific behavior. This separation keeps code clean — 95% works generically, 5% handles special cases.</div>
+  </div>
+</div>
+
+<!-- ═══ VI. ADVANCED ═══ -->
+<div class="section" id="advanced">
+  <div class="chapter">
+    <div class="chapter-num">VI</div>
+    <div class="chapter-info">
+      <div class="chapter-label">Chapter Six</div>
+      <div class="chapter-title">Advanced Patterns</div>
+    </div>
+  </div>
+
+  <div class="scroll arcane">
+    <div class="scroll-title"><span class="icon">🌀</span> Pattern 1: Empty Interface (any)</div>
+    <p><code>any</code> (alias for <code>interface{}</code>) accepts literally any value. Use sparingly — it loses type safety. But it's useful for things like logging, serialization, or generic containers.</p>
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">logger.go</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+    <pre><span class="kw">package</span> main
+
+<span class="kw">import</span> <span class="st">"fmt"</span>
+
+<span class="cm">// ConsoleLogger — real implementation</span>
+<span class="kw">type</span> <span class="tp">ConsoleLogger</span> <span class="kw">struct</span>{ Verbose <span class="tp">bool</span> }
+
+<span class="kw">func</span> (c *<span class="tp">ConsoleLogger</span>) <span class="fn">Log</span>(msg <span class="tp">string</span>) {
+    fmt.<span class="fn">Println</span>(msg)
+}
+
+<span class="cm">// LogEvent accepts 'any' — the empty interface</span>
+<span class="cm">// Could be a string, int, struct, map — anything</span>
+<span class="kw">func</span> (c *<span class="tp">ConsoleLogger</span>) <span class="fn">LogEvent</span>(event <span class="tp">string</span>, data <span class="tp">any</span>) {
+    <span class="kw">if</span> !c.Verbose { <span class="kw">return</span> }
+
+    <span class="cm">// Type switch to handle different data types</span>
+    <span class="kw">switch</span> v := data.(<span class="kw">type</span>) {
+    <span class="kw">case</span> <span class="tp">string</span>:
+        fmt.<span class="fn">Printf</span>(<span class="st">"[EVENT] %s: %s\n"</span>, event, v)
+    <span class="kw">case</span> <span class="tp">int</span>:
+        fmt.<span class="fn">Printf</span>(<span class="st">"[EVENT] %s: %d\n"</span>, event, v)
+    <span class="kw">case</span> <span class="ifc">Fighter</span>:
+        fmt.<span class="fn">Printf</span>(<span class="st">"[EVENT] %s: %s\n"</span>, event, v.<span class="fn">Status</span>())
+    <span class="kw">default</span>:
+        fmt.<span class="fn">Printf</span>(<span class="st">"[EVENT] %s: %v\n"</span>, event, v)
+    }
+}</pre>
+  </div>
+
+  <div class="scroll ice">
+    <div class="scroll-title"><span class="icon">🔗</span> Pattern 2: Interface Wrapping (Decorator)</div>
+    <p>Wrap an interface with another struct that adds behavior. The wrapped object still satisfies the same interface.</p>
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">buffed_fighter.go</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+    <pre><span class="cm">// BuffedFighter wraps any Fighter and adds a damage multiplier</span>
+<span class="cm">// It also satisfies Fighter itself — that's the decorator pattern</span>
+<span class="kw">type</span> <span class="tp">BuffedFighter</span> <span class="kw">struct</span> {
+    Wrapped    <span class="ifc">Fighter</span>  <span class="cm">← holds any Fighter</span>
+    DmgBonus   <span class="tp">int</span>
+    BuffName   <span class="tp">string</span>
+}
+
+<span class="kw">func</span> (b *<span class="tp">BuffedFighter</span>) <span class="fn">Attack</span>() <span class="tp">int</span> {
+    <span class="kw">return</span> b.Wrapped.<span class="fn">Attack</span>() + b.DmgBonus  <span class="cm">// augmented!</span>
+}
+<span class="kw">func</span> (b *<span class="tp">BuffedFighter</span>) <span class="fn">AttackName</span>() <span class="tp">string</span> {
+    <span class="kw">return</span> b.Wrapped.<span class="fn">AttackName</span>() + <span class="st">" ["</span>+b.BuffName+<span class="st">"]"</span>
+}
+<span class="cm">// Delegate the rest to the wrapped Fighter</span>
+<span class="kw">func</span> (b *<span class="tp">BuffedFighter</span>) <span class="fn">TakeDamage</span>(n <span class="tp">int</span>) { b.Wrapped.<span class="fn">TakeDamage</span>(n) }
+<span class="kw">func</span> (b *<span class="tp">BuffedFighter</span>) <span class="fn">IsAlive</span>() <span class="tp">bool</span>     { <span class="kw">return</span> b.Wrapped.<span class="fn">IsAlive</span>() }
+<span class="kw">func</span> (b *<span class="tp">BuffedFighter</span>) <span class="fn">GetName</span>() <span class="tp">string</span>   { <span class="kw">return</span> b.Wrapped.<span class="fn">GetName</span>() }
+<span class="kw">func</span> (b *<span class="tp">BuffedFighter</span>) <span class="fn">Status</span>() <span class="tp">string</span>    { <span class="kw">return</span> b.Wrapped.<span class="fn">Status</span>() }
+
+<span class="cm">// Usage:</span>
+<span class="cm">// warrior := &Warrior{...}</span>
+<span class="cm">// buffed  := &BuffedFighter{Wrapped: warrior, DmgBonus: 10, BuffName: "Berserk"}</span>
+<span class="cm">// engine.Fight(buffed, goblin)  // works perfectly — BuffedFighter IS a Fighter</span></pre>
+  </div>
+
+  <div class="insight">
+    <span class="insight-icon">🎯</span>
+    <div>This is exactly how Go's standard library works. <code>io.LimitReader</code>, <code>bufio.Writer</code>, <code>gzip.Writer</code> all wrap other interfaces and add behavior. You just learned how they're built.</div>
+  </div>
+</div>
+
+<!-- ═══ VII. TESTING ═══ -->
+<div class="section" id="testing">
+  <div class="chapter">
+    <div class="chapter-num">VII</div>
+    <div class="chapter-info">
+      <div class="chapter-label">Chapter Seven</div>
+      <div class="chapter-title">Mock Testing</div>
+    </div>
+  </div>
+
+  <div class="scroll poison">
+    <div class="scroll-title"><span class="icon">🧪</span> Why Interfaces Make Testing Easy</div>
+    <p>BattleEngine depends on a <code>Logger</code> interface — not a concrete <code>ConsoleLogger</code>. In tests, we inject a mock that captures logs instead of printing them. Zero real output, full behavior verification.</p>
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">battle_test.go</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+    <pre><span class="kw">package</span> main
+
+<span class="kw">import</span> (
+    <span class="st">"strings"</span>
+    <span class="st">"testing"</span>
+)
+
+<span class="cm">// ── Mock Logger — captures logs silently ──────────────</span>
+<span class="kw">type</span> <span class="tp">MockLogger</span> <span class="kw">struct</span> {
+    Logs []<span class="tp">string</span>
+}
+
+<span class="kw">func</span> (m *<span class="tp">MockLogger</span>) <span class="fn">Log</span>(msg <span class="tp">string</span>) {
+    m.Logs = <span class="fn">append</span>(m.Logs, msg)
+}
+<span class="kw">func</span> (m *<span class="tp">MockLogger</span>) <span class="fn">LogEvent</span>(event <span class="tp">string</span>, data <span class="tp">any</span>) {
+    m.Logs = <span class="fn">append</span>(m.Logs, event)
+}
+<span class="kw">func</span> (m *<span class="tp">MockLogger</span>) <span class="fn">Contains</span>(s <span class="tp">string</span>) <span class="tp">bool</span> {
+    <span class="kw">for</span> _, log := <span class="kw">range</span> m.Logs {
+        <span class="kw">if</span> strings.<span class="fn">Contains</span>(log, s) { <span class="kw">return</span> <span class="kw">true</span> }
+    }
+    <span class="kw">return</span> <span class="kw">false</span>
+}
+
+<span class="cm">// ── Mock Fighter — predictable, controlled ────────────</span>
+<span class="kw">type</span> <span class="tp">MockFighter</span> <span class="kw">struct</span> {
+    name       <span class="tp">string</span>
+    hp         <span class="tp">int</span>
+    attackDmg  <span class="tp">int</span>
+    attackCalls <span class="tp">int</span>
+}
+
+<span class="kw">func</span> (m *<span class="tp">MockFighter</span>) <span class="fn">Attack</span>() <span class="tp">int</span>          { m.attackCalls++; <span class="kw">return</span> m.attackDmg }
+<span class="kw">func</span> (m *<span class="tp">MockFighter</span>) <span class="fn">AttackName</span>() <span class="tp">string</span>   { <span class="kw">return</span> <span class="st">"Mock Strike"</span> }
+<span class="kw">func</span> (m *<span class="tp">MockFighter</span>) <span class="fn">TakeDamage</span>(n <span class="tp">int</span>)     { m.hp -= n }
+<span class="kw">func</span> (m *<span class="tp">MockFighter</span>) <span class="fn">IsAlive</span>() <span class="tp">bool</span>         { <span class="kw">return</span> m.hp > <span class="num">0</span> }
+<span class="kw">func</span> (m *<span class="tp">MockFighter</span>) <span class="fn">GetName</span>() <span class="tp">string</span>       { <span class="kw">return</span> m.name }
+<span class="kw">func</span> (m *<span class="tp">MockFighter</span>) <span class="fn">Status</span>() <span class="tp">string</span>        { <span class="kw">return</span> m.name }
+
+<span class="cm">// ── Tests ─────────────────────────────────────────────</span>
+<span class="kw">func</span> <span class="fn">TestHeroWinsWhenEnemyHasLowHP</span>(t *testing.T) {
+    logger := &<span class="tp">MockLogger</span>{}
+    engine := &<span class="tp">BattleEngine</span>{Logger: logger}
+
+    hero  := &<span class="tp">MockFighter</span>{name: <span class="st">"Hero"</span>,  hp: <span class="num">100</span>, attackDmg: <span class="num">50</span>}
+    enemy := &<span class="tp">MockFighter</span>{name: <span class="st">"Enemy"</span>, hp: <span class="num">10</span>,  attackDmg: <span class="num">5</span>}
+
+    winner := engine.<span class="fn">Fight</span>(hero, enemy)
+
+    <span class="kw">if</span> winner.<span class="fn">GetName</span>() != <span class="st">"Hero"</span> {
+        t.<span class="fn">Errorf</span>(<span class="st">"expected Hero to win, got %s"</span>, winner.<span class="fn">GetName</span>())
+    }
+    <span class="kw">if</span> !logger.<span class="fn">Contains</span>(<span class="st">"Hero wins"</span>) {
+        t.<span class="fn">Error</span>(<span class="st">"expected win message in logs"</span>)
+    }
+}
+
+<span class="kw">func</span> <span class="fn">TestAttackIsCalledEachTurn</span>(t *testing.T) {
+    logger := &<span class="tp">MockLogger</span>{}
+    engine := &<span class="tp">BattleEngine</span>{Logger: logger}
+
+    hero  := &<span class="tp">MockFighter</span>{name: <span class="st">"Hero"</span>,  hp: <span class="num">100</span>, attackDmg: <span class="num">1</span>}
+    enemy := &<span class="tp">MockFighter</span>{name: <span class="st">"Enemy"</span>, hp: <span class="num">3</span>,   attackDmg: <span class="num">1</span>}
+
+    engine.<span class="fn">Fight</span>(hero, enemy)
+
+    <span class="cm">// Hero attacks 3 times to kill enemy with 3 HP (1 dmg/turn)</span>
+    <span class="kw">if</span> hero.attackCalls < <span class="num">3</span> {
+        t.<span class="fn">Errorf</span>(<span class="st">"expected >= 3 attacks, got %d"</span>, hero.attackCalls)
+    }
+}
+
+<span class="cm">// Run with: go test ./... -v</span></pre>
+  </div>
+
+  <div class="lore">
+    <strong>Notice:</strong> The tests never import or instantiate a real Warrior, Mage, or ConsoleLogger. MockFighter and MockLogger are completely independent. The BattleEngine works with both because they satisfy the same interfaces. <em>This is dependency injection.</em>
+  </div>
+</div>
+
+<!-- ═══ VIII. FINAL ═══ -->
+<div class="section" id="final">
+  <div class="chapter">
+    <div class="chapter-num">VIII</div>
+    <div class="chapter-info">
+      <div class="chapter-label">Chapter Eight</div>
+      <div class="chapter-title">Wire It Together</div>
+    </div>
+  </div>
+
+  <div class="codex">
+    <div class="codex-bar"><span class="codex-file">main.go</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+    <pre><span class="kw">package</span> main
+
+<span class="kw">func</span> <span class="fn">main</span>() {
+    logger := &<span class="tp">ConsoleLogger</span>{Verbose: <span class="kw">true</span>}
+    engine := &<span class="tp">BattleEngine</span>{Logger: logger}
+
+    <span class="cm">// ── Create heroes ────────────────────────────────</span>
+    warrior := &<span class="tp">Warrior</span>{
+        Name:   <span class="st">"Thorin"</span>,
+        HP:     <span class="num">120</span>, MaxHP: <span class="num">120</span>,
+        Armor:  <span class="num">5</span>,
+        Weapon: <span class="tp">Greatsword</span>{Enchanted: <span class="kw">true</span>},
+    }
+
+    mage := &<span class="tp">Mage</span>{
+        Name:  <span class="st">"Zara"</span>,
+        HP:    <span class="num">70</span>, MaxHP: <span class="num">70</span>,
+        Mana:  <span class="num">60</span>,
+        Spells: []<span class="ifc">Ability</span>{<span class="tp">Fireball</span>{}, <span class="tp">IceSpike</span>{}},
+    }
+
+    <span class="cm">// ── Wrap warrior with a buff ─────────────────────</span>
+    buffedWarrior := &<span class="tp">BuffedFighter</span>{
+        Wrapped:  warrior,
+        DmgBonus: <span class="num">8</span>,
+        BuffName:  <span class="st">"Blessed"</span>,
+    }
+
+    <span class="cm">// ── Create enemies ───────────────────────────────</span>
+    enemies := []<span class="ifc">Fighter</span>{  <span class="cm">// slice of interface!</span>
+        &<span class="tp">Goblin</span>{Name: <span class="st">"Gruk"</span>,   HP: <span class="num">50</span>},
+        &<span class="tp">Goblin</span>{Name: <span class="st">"Skrix"</span>,  HP: <span class="num">80</span>},
+        &<span class="tp">Goblin</span>{Name: <span class="st">"Warchief"</span>, HP: <span class="num">130</span>},
+    }
+
+    <span class="cm">// ── Mage fights solo ─────────────────────────────</span>
+    engine.<span class="fn">Fight</span>(mage, &<span class="tp">Goblin</span>{Name: <span class="st">"Hobgoblin"</span>, HP: <span class="num">60</span>})
+
+    <span class="cm">// ── Buffed warrior runs a tournament ─────────────</span>
+    engine.<span class="fn">Tournament</span>(buffedWarrior, enemies)
+
+    <span class="cm">// ── Log the winner's status using LogEvent(any) ──</span>
+    logger.<span class="fn">LogEvent</span>(<span class="st">"tournament_winner"</span>, buffedWarrior)
+}</pre>
+  </div>
+
+  <div class="scroll">
+    <div class="scroll-title">🗡 Patterns Used in This Final File</div>
+    <table>
+      <tr><th>Line</th><th>Pattern</th><th>Concept</th></tr>
+      <tr><td>Spells: []Ability{...}</td><td>Slice of interface</td><td>Polymorphism</td></tr>
+      <tr><td>BuffedFighter{Wrapped: warrior}</td><td>Interface wrapping</td><td>Decorator pattern</td></tr>
+      <tr><td>[]Fighter{goblin1, goblin2, ...}</td><td>Mixed types in slice</td><td>Interface slice</td></tr>
+      <tr><td>engine.Fight(mage, ...)</td><td>Interface as argument</td><td>Polymorphic dispatch</td></tr>
+      <tr><td>logger.LogEvent("...", buffed)</td><td>any (empty interface)</td><td>Type-safe flexibility</td></tr>
+    </table>
+  </div>
+
+  <div class="scroll arcane">
+    <div class="scroll-title">⚔ Your Next Challenges</div>
+    <table>
+      <tr><th>Challenge</th><th>What You'll Practice</th></tr>
+      <tr><td>Add a Paladin — heals self each turn</td><td>New Fighter implementation</td></tr>
+      <tr><td>Add a DragonBoss enemy with phases</td><td>Complex interface implementation</td></tr>
+      <tr><td>Add a Poison DoT ability</td><td>New Ability implementation</td></tr>
+      <tr><td>Add a FileLogger that writes to disk</td><td>Swapping Logger implementations</td></tr>
+      <tr><td>Write tests for Warrior armor reduction</td><td>Mock fighters in unit tests</td></tr>
+      <tr><td>Make BuffedFighter stack-able</td><td>Recursive interface wrapping</td></tr>
+    </table>
+  </div>
+
+  <div class="rune-divider">✦ ── THE REALM AWAITS ── ✦</div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+  updateProgress(btn);
+}
+
+function updateProgress(activeBtn) {
+  const btns = document.querySelectorAll('.nav-btn');
+  const idx = Array.from(btns).indexOf(activeBtn);
+  const pct = ((idx + 1) / btns.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+function copyCode(btn) {
+  const pre = btn.closest('.codex').querySelector('pre');
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    btn.textContent = 'copied!';
+    setTimeout(() => btn.textContent = 'copy', 2000);
+  });
+}
+
+// init progress
+updateProgress(document.querySelector('.nav-btn.active'));
+</script>
+</body>
+</html>
